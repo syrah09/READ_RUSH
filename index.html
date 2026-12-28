@@ -681,6 +681,16 @@
       margin: 6px 0 14px;
       line-height: 1.35;
     }
+    .rotate-hint {
+      display: none;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: -6px 0 10px;
+      line-height: 1.3;
+    }
+    @media (orientation: portrait) and (max-width: 599px) {
+      .rotate-hint { display: block; }
+    }
 
     /* Category Carousel */
     .slot-shell {
@@ -1255,15 +1265,19 @@
       padding: 0;
       background: none;
       pointer-events: none;
-      overflow-y: auto;
-      touch-action: pan-y;
-      overscroll-behavior: contain;
+      overflow: visible;
       display: block;
       z-index:100;
     }
     #quiz-overlay .quiz-panel {
       width: 100%;
       max-width: 100%;
+      max-height: inherit;
+      overflow-y: auto;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 207, 84, 0.45) transparent;
       padding: 12px 14px;
       background: var(--surface-panel-strong);
       border: 1.5px solid var(--accent);
@@ -1741,11 +1755,143 @@
     }
 
     @media (max-height: 450px) {
+      #meme-bubble { bottom: 56px; }
+    }
+
+    /* Short landscape viewports (e.g., 568x320, 667x375, 844x390):
+       keep stage pill centered on Row 1, quiz in a compact left-side panel so the
+       right half (runner & upcoming lanes) stays unobstructed, >=44px scrollable
+       choices, and incoming warning centered in the bottom dock gap. */
+    @media (max-height: 450px) and (min-width: 480px) {
+      #chapter-hud {
+        top: var(--safe-t);
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        min-height: 30px;
+        padding: 4px 10px;
+        font-size: 11px;
+        max-width: calc(100vw - 184px);
+      }
+      #boss-hud {
+        top: calc(var(--safe-t) + 44px);
+        padding: 6px 10px;
+      }
       #quiz-overlay:not(.hidden) {
         top: calc(var(--safe-t) + 40px);
-        max-height: 62dvh;
+        left: var(--edge);
+        right: auto;
+        transform: none;
+        width: min(380px, calc(50vw - var(--edge) - 4px));
+        max-width: calc(50vw - var(--edge) - 4px);
+        max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 96px);
       }
-      #meme-bubble { bottom: 56px; }
+      #quiz-overlay .quiz-panel {
+        padding: 6px 9px;
+      }
+      .quiz-meta {
+        margin-bottom: 3px;
+        gap: 6px;
+      }
+      .topic-suffix { display: none; }
+      #quiz-progress { font-size: 10.5px; }
+      .quiz-panel .topic { font-size: 10.5px; }
+      .quiz-timer-track {
+        height: 3px;
+        margin-bottom: 4px;
+      }
+      #quiz-question {
+        font-size: 11.5px;
+        line-height: 1.2;
+        margin-bottom: 5px;
+      }
+      #quiz-question svg {
+        max-height: 48px;
+        margin-top: 4px;
+      }
+      .quiz-choices,
+      .quiz-choices[data-count="2"],
+      .quiz-choices[data-count="4"] {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+      .quiz-choice {
+        min-height: 44px;
+        padding: 5px 8px;
+        font-size: 11.5px;
+        line-height: 1.18;
+        gap: 6px;
+      }
+      .quiz-feedback {
+        margin-top: 5px;
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      #quiz-next { margin-top: 5px; }
+      body.quiz-active #incoming-warning {
+        bottom: var(--safe-b);
+        max-width: calc(100vw - 244px);
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 10px;
+        font-size: 11px;
+        line-height: 1.2;
+      }
+    }
+
+    /* Short and narrow viewports (e.g., 360x420 split-screen):
+       keep stage pill on Row 2 right, quiz strictly below Row 2, and reserve a
+       dedicated warning row above the bottom dock so warning never touches Back/FLIP. */
+    @media (max-height: 450px) and (max-width: 479px) {
+      #chapter-hud,
+      #trust-panel {
+        top: calc(var(--safe-t) + 44px);
+        min-height: 28px;
+        padding: 4px 10px;
+        font-size: 11px;
+      }
+      #boss-hud {
+        top: calc(var(--safe-t) + 78px);
+        padding: 6px 10px;
+      }
+      #quiz-overlay:not(.hidden) {
+        top: calc(var(--safe-t) + 78px);
+        max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 166px);
+      }
+      #quiz-overlay .quiz-panel {
+        padding: 7px 9px;
+      }
+      .quiz-meta { margin-bottom: 4px; }
+      .quiz-timer-track { margin-bottom: 5px; }
+      #quiz-question {
+        font-size: 12.5px;
+        line-height: 1.22;
+        margin-bottom: 5px;
+      }
+      .quiz-choices,
+      .quiz-choices[data-count="2"],
+      .quiz-choices[data-count="4"] {
+        gap: 5px;
+      }
+      .quiz-feedback {
+        margin-top: 5px;
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      #quiz-next { margin-top: 5px; }
+      body.quiz-active #incoming-warning {
+        bottom: calc(var(--safe-b) + 52px);
+        max-width: calc(100vw - 20px);
+        min-height: 0;
+        padding: 4px 10px;
+        font-size: 11px;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
 
     /* Reduced Motion */
@@ -1795,6 +1941,7 @@
     <main class="launch">
       <h1>READRUSH</h1>
       <p class="launch-sub">Run, dodge memes and learn as you play.</p>
+      <p class="rotate-hint">Rotate your phone for a wider view (optional).</p>
 
       <div class="slot-shell">
         <button type="button" class="slot-arrow" id="slot-prev" aria-label="Previous category">
