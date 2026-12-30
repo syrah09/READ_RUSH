@@ -92,6 +92,10 @@ test('CSP pins inline scripts, excludes dangerous script allowances and matches 
   assert.equal(rules['X-Content-Type-Options'],'nosniff');
   assert.ok(readFileSync('nginx.conf','utf8').includes(csp));
   assert.equal(config.outputDirectory,'dist');
+  assert.deepEqual(config.headers.map(rule=>rule.source),['/','/:path*']);
+  assert.deepEqual(config.headers[0].headers,config.headers[1].headers);
+  assert.equal(rules['Access-Control-Allow-Origin'],'https://readrush-game.vercel.app');
+  assert.equal(rules['Access-Control-Allow-Credentials'],undefined);
 });
 test('public directory contains only browser assets and excludes private/config files', () => {
   assert.ok(existsSync('dist/index.html'));
