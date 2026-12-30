@@ -135,6 +135,7 @@ try {
  assert.match(headers['content-security-policy'],/script-src 'self' 'sha256-/);
  assert.equal(headers['x-content-type-options'],'nosniff');
  assert.equal(headers['x-frame-options'],'DENY');
+ assert.equal(headers['access-control-allow-origin'],'https://readrush-game.vercel.app');
  if(await page.locator('#maintenance-screen').count()){assert.match(await page.locator('h1').innerText(),/503/);assert.equal(await page.evaluate(()=>typeof window.__game),'undefined');assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);console.log('Maintenance page checks passed');}else{
  await page.waitForFunction(()=>!!window.__game,{},{timeout:30000});
  assert.equal(await page.locator('#music-toggle').count(),1);
