@@ -114,14 +114,27 @@ async function assertQuizLayoutAfterRotation(page) {
  }
 }
 
-const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader']});
 try {
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const errors=[],missing=[];
+ const root='http://127.0.0.1:8123';
+ for (const path of ['/.env','/.git/config','/README.md','/vercel.json','/tests/security.test.mjs','/security/dependencies/package-lock.json']) {
+  const response=await page.request.get(root+path);
+  assert.equal(response.status(),404,path+' must not be published');
+ }
+ await page.addInitScript(()=>{
+  window.__cspViolations=[];
+  document.addEventListener('securitypolicyviolation',event=>window.__cspViolations.push(event.effectiveDirective));
+ });
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',r=>{if(r.status()>=400&&r.url().startsWith('http://127.0.0.1')&&!r.url().endsWith('favicon.ico'))missing.push(r.url());});
  await page.addInitScript(()=>{window.__vibrations=[];Object.defineProperty(navigator,'vibrate',{configurable:true,value:p=>{window.__vibrations.push(p);return true;}});});
- await page.goto('http://127.0.0.1:8123/');
+ const response=await page.goto(root+'/');
+ const headers=response.headers();
+ assert.match(headers['content-security-policy'],/script-src 'self' 'sha256-/);
+ assert.equal(headers['x-content-type-options'],'nosniff');
+ assert.equal(headers['x-frame-options'],'DENY');
  if(await page.locator('#maintenance-screen').count()){assert.match(await page.locator('h1').innerText(),/503/);assert.equal(await page.evaluate(()=>typeof window.__game),'undefined');assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);console.log('Maintenance page checks passed');}else{
  await page.waitForFunction(()=>!!window.__game,{},{timeout:30000});
  assert.equal(await page.locator('#music-toggle').count(),1);
@@ -156,6 +169,15 @@ try {
  await page.waitForFunction(()=>document.querySelector('#challenge-hud').textContent.includes('FREE RUN'));
  assert.equal(await page.locator('#quiz-overlay').isVisible(),false);
  assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
+ assert.deepEqual(await page.evaluate(()=>window.__cspViolations),[], 'Normal gameplay must not trigger CSP violations');
+ await page.evaluate(()=>{
+  const script=document.createElement('script');
+  script.textContent='window.__readrushProbe = true';
+  document.head.append(script);script.remove();
+ });
+ await page.waitForFunction(()=>window.__cspViolations.includes('script-src-elem'));
+ assert.equal(await page.evaluate(()=>typeof window.__readrushProbe),'undefined','Unapproved inline script must be blocked');
+ console.log('Security header and CSP browser checks passed.');
  console.log('Mobile browser checks passed: startup, menu, rotation guidance, quiz geometry, resize continuity, answer, Free Run, local requests.');
  }
 } finally {await browser.close();}

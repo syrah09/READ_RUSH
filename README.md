@@ -2,7 +2,7 @@
 
 **Run. Dodge. Learn the rules of the road.**
 
-[Play READRUSH](https://readrush-game.vercel.app/) · [Run locally](#run-locally) · [Contribute](CONTRIBUTING.md) · [Development history](docs/DEVELOPMENT_DOCUMENTATION.md)
+[Play READRUSH](https://readrush-game.vercel.app/) · [Run locally](#run-locally) · [Contribute](CONTRIBUTING.md) · [Development history](docs/DEVELOPMENT_DOCUMENTATION.md) · [Security](SECURITY.md)
 
 READRUSH is a three-lane browser game adapted from the open-source [Subway Rush](https://github.com/AmineDehane/subway-surfers) project. Dodge hazards and answer questions while the runner keeps moving.
 
@@ -17,7 +17,7 @@ READRUSH is a three-lane browser game adapted from the open-source [Subway Rush]
 
 This prototype is for practice. It doesn’t offer licensing, certification or real driving instruction.
 
-The menu also offers languages, sign language, mathematics, coding and custom lessons. For a two-player session, choose **Multiplayer** and use **Create room** on one device and **Join room** on the other. Connectivity can vary by network.
+The menu also offers languages, sign language, mathematics, coding and custom lessons. For a two-player session, choose **Multiplayer** and use **Create room** on one device and **Join room** on the other. The host must approve the join request. Share room codes privately; they are not account identities. Connectivity can vary by network.
 
 ## Controls
 
@@ -30,32 +30,29 @@ The menu also offers languages, sign language, mathematics, coding and custom le
 
 ## Run locally
 
-No build tools or package installation are required. Use a local HTTP server because the app uses JavaScript ES modules:
+Node.js 22.7+ and Python 3 are required for the isolated public build and local HTTP server. No runtime package installation is required:
 
 ```bash
-git clone https://github.com/syrah09/ROAD-RUSH-World-Engine.git
-cd ROAD-RUSH-World-Engine
-python3 -m http.server 8000 --bind 127.0.0.1
+git clone https://github.com/syrah09/READ_RUSH.git
+cd READ_RUSH
+node scripts/build-public.mjs
+python3 scripts/serve-public.py
 ```
 
-Open <http://127.0.0.1:8000/> and look for **Start adventure**. Run the server from the directory containing `index.html`. Press Ctrl+C in the terminal to stop it.
+Open <http://127.0.0.1:8123/> and look for **Start adventure**. Run these commands from the repository root. Press Ctrl+C in the terminal to stop it.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the Node.js tests and browser checks.
 
 ## Deploy
 
-### GitHub Pages
-
-In repository **Settings → Pages**, select **Deploy from a branch**, choose **main** and **/(root)**, then save. Once GitHub Pages deploys, the intended address is:
-
-https://syrah09.github.io/ROAD-RUSH-World-Engine/
-
 ### Vercel (recommended)
 
-1. Connect the **Vercel** integration and import `syrah09/ROAD-RUSH-World-Engine` from GitHub.
-2. Choose **Other** as the framework preset if prompted. This is a static site with no package install or build step.
-3. Keep the project root as `./`, and deploy. The included `vercel.json` sets the output directory to the repository root.
-4. Enable Git-based automatic deployments for future changes to `main`.
+1. Import `syrah09/READ_RUSH` from GitHub.
+2. Choose **Other** as the framework preset. No runtime package installation is required.
+3. Keep the project root as `./`. The included `vercel.json` builds and publishes only `dist/`, with security headers.
+4. Enable Git-based automatic deployments for reviewed changes to `main`.
+
+GitHub Pages branch-root publishing is not recommended: it would expose non-public repository files and does not apply the included security headers.
 
 ### Docker (optional)
 
@@ -71,7 +68,7 @@ After deployment, verify the hosted URL and complete a browser playthrough befor
 ## Project structure
 
 ```text
-ROAD-RUSH-World-Engine/
+READ_RUSH/
 ├── index.html              # Canvas, HUD, menus, accessible quiz overlay
 ├── src/
 │   ├── main.js             # Existing Three.js runner and checkpoint integration
@@ -107,6 +104,7 @@ A future content review should distinguish **law**, **regulation**, **guidance**
 
 - **Original runner:** [AmineDehane/subway-surfers](https://github.com/AmineDehane/subway-surfers), MIT-licensed. This repository is a fork with educational gameplay additions.
 - **Three.js:** © three.js contributors, MIT (bundled in `vendor/three/`).
+- **PeerJS:** MIT (bundled in `vendor/peerjs/`, with third-party license notices).
 - **Original game inspiration:** Subway Surfers by SYBO Games. This fan-made learning prototype is not affiliated with SYBO and does not use official Subway Surfers assets.
 - **Educational adaptation:** Daisy09-dev.
 

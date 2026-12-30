@@ -1,3 +1,4 @@
+import { validMedia, validImageDimensions, MAX_CUSTOM_IMAGES } from './input-security.js';
 import { setupLearning, canStartLearning, resetLearning, learningQuestion, learningLabel, signIllustration } from './learning.js';
 import * as THREE from 'three';
 import { createRoadRushMusic } from './music.js';
@@ -324,7 +325,10 @@ for(const x of [-0.21,0.21]){
 remoteRoot.visible=false;scene.add(remoteRoot);
 let remoteState=null;
 const roomStatus=document.getElementById('room-status');
-const multiplayer=createMultiplayer(data=>{remoteState=data;remoteRoot.visible=!!data;},msg=>{if(roomStatus)roomStatus.textContent=msg;});
+const roomApproval=document.getElementById('room-approval');
+const multiplayer=createMultiplayer(data=>{remoteState=data;remoteRoot.visible=!!data;},msg=>{if(roomStatus)roomStatus.textContent=msg;},{onJoinRequest:pending=>{if(roomApproval)roomApproval.hidden=!pending;}});
+document.getElementById('approve-room')?.addEventListener('click',()=>multiplayer.approve());
+document.getElementById('reject-room')?.addEventListener('click',()=>multiplayer.reject());
 document.getElementById('create-room')?.addEventListener('click',async e=>{
   e.stopPropagation();const code=await multiplayer.create();
   if(code)document.getElementById('room-code').value=code;
@@ -337,7 +341,7 @@ let lastNetworkSend=0;
 function updateMultiplayer(t){
   if(multiplayer.connected&&t-lastNetworkSend>0.075){
     lastNetworkSend=t;
-    multiplayer.send({x:G.px,y:G.py,z:G.pz,score:G.score,state:G.state});
+    multiplayer.send({x:G.px,y:G.py,z:G.pz});
   }
   if(remoteState&&G.state!=='menu'&&G.state!=='over'){
     remoteRoot.visible=true;
@@ -795,7 +799,7 @@ const recordedMeme=new Audio();recordedMeme.preload='none';recordedMeme.volume=.
 let customMemeURL='';
 memeSound.addEventListener('change',()=>{if(!memeSound.checked)stopMemeAudio();});
 document.getElementById('meme-file').addEventListener('change',e=>{
- const f=e.target.files?.[0];if(!f||!f.type.startsWith('audio/')||f.size>20*1024*1024)return;
+ const f=e.target.files?.[0];if(!validMedia(f,'audio',20*1024*1024))return;
  stopMemeAudio();if(customMemeURL)URL.revokeObjectURL(customMemeURL);
  customMemeURL=URL.createObjectURL(f);recordedMeme.src=customMemeURL;
 });
@@ -1225,7 +1229,7 @@ musicVolume?.addEventListener('input', (e) => roadMusic.setVolume(Number(e.targe
 const bgStatus=document.getElementById('background-audio-status');
 document.getElementById('background-audio').addEventListener('change',e=>{
  const file=e.target.files?.[0];if(!file)return;
- if(!file.type.startsWith('audio/')||file.size>50*1024*1024){bgStatus.textContent='Choose an audio file under 50 MB.';return;}
+ if(!validMedia(file,'audio',50*1024*1024)){bgStatus.textContent='Choose an audio file under 50 MB.';return;}
  roadMusic.setTrack(file);bgStatus.textContent='Selected: '+file.name+' (local only)';
 });
 document.getElementById('clear-background-audio').addEventListener('click',()=>{
@@ -1536,19 +1540,21 @@ function updateIncomingMemes(dt,prevPz){
  }
  incomingWarning.hidden=!incomingMemes.length||G.state!=='playing';
 }
+const originalEncounterCount=encounterFiles.length;
 document.getElementById('custom-memes').addEventListener('change',async e=>{
- const files=Array.from(e.target.files||[]).slice(0,20);
+ const files=Array.from(e.target.files||[]).slice(0,MAX_CUSTOM_IMAGES);
  let added=0;
  for(const file of files){
-  if(!file.type.startsWith('image/')||file.size>8*1024*1024)continue;
+  if(!validMedia(file,'image',8*1024*1024))continue;
   const url=URL.createObjectURL(file);
   try{
    const image=new Image();image.src=url;await image.decode();
+   if(!validImageDimensions(image.naturalWidth,image.naturalHeight))continue;
    const ratio=Math.min(1,512/Math.max(image.naturalWidth,image.naturalHeight));
    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(image.naturalWidth*ratio));c.height=Math.max(1,Math.round(image.naturalHeight*ratio));c.getContext('2d').drawImage(image,0,0,c.width,c.height);
    const existing=encounterFiles.indexOf(file.name);
    if(existing>=0){encounterTextures[existing].image=c;encounterTextures[existing].needsUpdate=true;memeReady.add(existing);memeLoads.add(existing);}
-   else{const index=encounterFiles.length;encounterFiles.push(file.name);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;encounterTextures.push(texture);memeReady.add(index);memeLoads.add(index);}
+   else{if(encounterFiles.length-originalEncounterCount>=MAX_CUSTOM_IMAGES)continue;const index=encounterFiles.length;encounterFiles.push(file.name);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;encounterTextures.push(texture);memeReady.add(index);memeLoads.add(index);}
    added++;
   }catch{}finally{URL.revokeObjectURL(url);}
  }
@@ -1696,8 +1702,8 @@ resetGame();
 ui.loading.remove();
 requestAnimationFrame(frame);
 
-// Small debug handle (handy for testing in the console)
-window.__game = {
+// Local development only; do not expose mutable debug state on deployed pages.
+if (['localhost','127.0.0.1','[::1]'].includes(location.hostname)) window.__game = {
   G,
   obstacles,
   coins,
