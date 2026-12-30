@@ -1,3 +1,4 @@
+import { MAX_LESSON_BYTES, parseLessonQuestions } from './input-security.js';
 const banks={
 sign:[['Which ASL letter is shown?','B','V','W','L'],['Which ASL letter is shown?','V','B','W','Y'],['Which ASL letter is shown?','W','V','B','I'],['Which ASL letter is shown?','L','Y','I','B'],['Which ASL letter is shown?','I','L','Y','V'],['Which ASL letter is shown?','Y','I','L','W']],
 languages:[['Spanish: What does hola mean?','Hello','Goodbye','Thanks'],['Mandarin: What does nǐ hǎo mean?','Hello','Water','Tomorrow'],['Japanese: What does arigatō mean?','Thank you','Good night','Sorry'],['French: What does merci mean?','Thank you','Please','Hello'],['Spanish: What does agua mean?','Water','Bread','House'],['Japanese: What does neko mean?','Cat','Dog','Bird']],
@@ -13,7 +14,7 @@ let uploaded=[],mode='road';
 const decks=new Map();
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function question(row,id){const [prompt,correct,...wrong]=row;const choices=shuffle([correct,...wrong]);return {id,prompt,choices,answer:choices.indexOf(correct)};}
-function fromNotes(raw){const lines=raw.split(/\n|(?<=[.!?])\s+/).map(x=>x.trim()).filter(x=>x.length>=12&&x.length<=300).slice(0,500);const words=[...new Set(lines.flatMap(x=>x.match(/[\p{L}][\p{L}\p{N}-]{3,}/gu)||[]))];const out=[];for(const line of lines){const candidates=(line.match(/[\p{L}][\p{L}\p{N}-]{3,}/gu)||[]).filter(w=>w.length>=5);const answer=candidates.sort((a,b)=>b.length-a.length)[0];if(!answer)continue;const wrong=shuffle(words.filter(w=>w.toLowerCase()!==answer.toLowerCase()&&!line.toLowerCase().includes(w.toLowerCase()))).slice(0,3);if(wrong.length<2)continue;out.push(['Complete the lesson: '+line.replace(answer,'_____'),answer,...wrong]);}return out;}
+function fromNotes(raw){const lines=raw.split(/\n|(?<=[.!?])\s+/).map(x=>x.trim()).filter(x=>x.length>=12&&x.length<=300).slice(0,500);const words=[...new Set(lines.flatMap(x=>x.match(/[\p{L}][\p{L}\p{N}-]{3,}/gu)||[]))].slice(0,3000);const out=[];for(const line of lines){const candidates=(line.match(/[\p{L}][\p{L}\p{N}-]{3,}/gu)||[]).filter(w=>w.length>=5);const answer=candidates.sort((a,b)=>b.length-a.length)[0];if(!answer)continue;const wrong=shuffle(words.filter(w=>w.toLowerCase()!==answer.toLowerCase()&&!line.toLowerCase().includes(w.toLowerCase()))).slice(0,3);if(wrong.length<2)continue;out.push(['Complete the lesson: '+line.replace(answer,'_____'),answer,...wrong]);}return out;}
 export function setupLearning() {
   const cards = document.querySelectorAll('[data-mode]');
   const file = document.getElementById('lesson-file');
@@ -39,19 +40,13 @@ export function setupLearning() {
     if (!f) return;
 
     try {
-      if (f.size > 2e6) throw Error('Choose a file under 2 MB.');
+      if (!Number.isFinite(f.size) || f.size <= 0 || f.size > MAX_LESSON_BYTES) throw Error('Choose a nonempty file under 2 MB.');
       const raw = await f.text();
       if (current !== selection) return;
+      if (raw.length > MAX_LESSON_BYTES) throw Error('Choose a file under 2 MB.');
 
       if (f.name.toLowerCase().endsWith('.json')) {
-        const data = JSON.parse(raw);
-        if (!Array.isArray(data)) throw Error('Use an array of question objects.');
-        uploaded = data
-          .filter(q => q && typeof q.prompt === 'string' && Array.isArray(q.choices)
-            && q.choices.length >= 2 && q.choices.length <= 4
-            && q.choices.every(c => typeof c === 'string')
-            && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length)
-          .map(q => [q.prompt, q.choices[q.answer], ...q.choices.filter((_, i) => i !== q.answer)]);
+        uploaded = parseLessonQuestions(raw);
       } else if (/\.(txt|md)$/i.test(f.name)) {
         uploaded = fromNotes(raw);
       } else {
